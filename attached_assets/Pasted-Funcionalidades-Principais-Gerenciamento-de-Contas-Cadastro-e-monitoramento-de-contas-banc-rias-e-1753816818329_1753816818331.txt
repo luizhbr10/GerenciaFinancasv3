@@ -1,0 +1,90 @@
+Funcionalidades Principais
+* Gerenciamento de Contas: Cadastro e monitoramento de contas bancárias e carteiras.
+* Rastreamento de Transações: Registro de receitas e despesas com categorização automática.
+* Relatórios Financeiros: Geração de relatórios de fluxo de caixa, lucros e perdas, e balanços.
+* Faturamento: Criação, envio e rastreamento de faturas.
+* Dashboard Personalizável: Visão geral das finanças com widgets ajustáveis.
+6. Requisitos Técnicos
+* Plataforma: Aplicativo web responsivo.
+* Tecnologias:
+    * Frontend: React.js com Tailwind CSS.
+    * Backend: Node.js com Express.
+    * Banco de Dados: PostgreSQL.
+
+* Hospedagem: Cloud-based (ex.: AWS ou Heroku), com escalabilidade horizontal.
+* Segurança: Criptografia AES-256 para dados sensíveis, autenticação via OAuth 2.0, conformidade com GDPR e PCI DSS.
+7. Esquema do Banco de Dados (PostgreSQL)
+Abaixo está o esquema inicial do banco de dados para suportar as funcionalidades principais:
+
+schema.sql
+sql
+Editar em arquivos•Mostrar o inline
+Descrição das Tabelas:
+* users: Armazena informações dos usuários e suas empresas.
+* accounts: Contas financeiras associadas a cada usuário.
+* categories: Categorias personalizáveis para classificar transações.
+* transactions: Registro de todas as transações financeiras.
+* invoices: Faturas criadas pelos usuários.
+8. Interface do Usuário (UI/UX)
+* Dashboard: Exibição de saldo total, transações recentes e gráficos interativos.
+* Navegação: Menu lateral com acesso rápido a Contas, Transações, Faturas e Relatórios.
+* Responsividade: Design mobile-first para uso em dispositivos móveis e desktops.
+* Onboarding: Tutorial interativo para novos usuários.
+9. Escalabilidade e Desempenho
+* Suporte inicial para até 10.000 usuários e 1 milhão de transações.
+* Uso de índices no banco de dados e caching (ex.: Redis) para consultas frequentes.
+10. Monetização
+* Modelo: Assinatura mensal com tiers (Básico: R$ 29, Pro: R$ 59, Empresarial: R$ 99).
+* Freemium: Acesso gratuito limitado a uma conta e 50 transações por mês.
+
+Telas Necessárias para o Aplicativo de Gestão Financeira
+1. Login e Registro
+    * Descrição: Tela para autenticação de usuários existentes e criação de novas contas.
+    * Funcionalidade: Inclui campos para e-mail e senha, opções de recuperação de senha e um formulário para registro de novos usuários com informações básicas da empresa.
+2. Dashboard Principal
+    * Descrição: Uma visão geral das finanças da empresa.
+    * Funcionalidade: Mostra o saldo total, lista de transações recentes e gráficos interativos (como fluxo de caixa ou despesas por categoria). Deve permitir personalização de widgets conforme as preferências do usuário.
+3. Gerenciamento de Contas
+    * Descrição: Telas para adicionar, editar e visualizar contas bancárias ou carteiras.
+    * Funcionalidade: Formulários para cadastrar novas contas, uma lista com saldos atualizados e opções para editar ou excluir contas existentes.
+4. Transações
+    * Descrição: Telas para registrar e visualizar transações financeiras.
+    * Funcionalidade:
+        * Formulário para adicionar novas transações (receitas ou despesas), com campos como valor, descrição, data e categoria.
+        * Lista de transações com filtros por data, categoria ou conta.
+        * Tela de detalhes para exibir informações completas de uma transação específica.
+5. Categorias de Transações
+    * Descrição: Tela para gerenciar categorias personalizadas de receitas e despesas.
+    * Funcionalidade: Permite adicionar, editar ou excluir categorias, com a possibilidade de criar subcategorias, se necessário.
+6. Relatórios Financeiros
+    * Descrição: Telas para gerar e visualizar relatórios financeiros.
+    * Funcionalidade:
+        * Ferramentas para criar relatórios como fluxo de caixa, lucros e perdas ou balanços.
+        * Filtros por período (mensal, trimestral, anual) e por conta ou categoria.
+        * Visualização em formato de tabelas e gráficos.
+7. Faturamento
+    * Descrição: Telas para criar, enviar e rastrear faturas.
+    * Funcionalidade:
+        * Formulário para criar faturas com detalhes do cliente, itens, valores e data de vencimento.
+        * Lista de faturas com status (pendente, paga, atrasada) e opções para enviar lembretes ou marcar como paga.
+        * Tela de detalhes para visualizar uma fatura específica.
+
+1. Configurações
+    * Descrição: Telas para ajustar preferências e configurações do usuário.
+    * Funcionalidade:
+        * Opções para definir idioma, notificações (e-mail ou push) e configurações de segurança (como autenticação em dois fatores).
+        * Gerenciamento de permissões para empresas com múltiplos usuários.
+2. Perfil do Usuário
+    * Descrição: Tela para visualizar e editar informações do usuário e da empresa.
+    * Funcionalidade: Permite atualizar dados como nome da empresa, e-mail, senha e informações de contato.
+3. Ajuda e Suporte
+    * Descrição: Telas para acessar recursos de ajuda e suporte.
+    * Funcionalidade:
+        * Seção com FAQs e tutoriais interativos.
+        * Formulário para enviar solicitações de suporte ou feedback.
+
+Considerações Adicionais
+* Responsividade: Todas as telas devem ser projetadas com um design adaptável (mobile-first), garantindo uma boa experiência tanto em dispositivos móveis quanto em desktops.
+* Navegação: Um menu lateral ou barra superior deve facilitar o acesso às principais seções, como Dashboard, Contas, Transações, Faturas, Relatórios e Configurações.
+* Onboarding: Uma tela inicial ou tutorial interativo para novos usuários, apresentando as funcionalidades principais do aplicativo.
+* Segurança: As telas de login e configurações devem incluir medidas robustas, como autenticação em dois fatores e alertas de segurança.
