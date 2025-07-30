@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
+import AuthPage from "@/pages/auth-page";
 import Dashboard from "@/pages/dashboard";
 import Accounts from "@/pages/accounts";
 import Transactions from "@/pages/transactions";
@@ -20,8 +21,13 @@ function Router() {
 
   return (
     <Switch>
-      {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
+      {isLoading ? (
+        <Route path="/" component={() => <div className="flex items-center justify-center min-h-screen">Carregando...</div>} />
+      ) : !isAuthenticated ? (
+        <>
+          <Route path="/auth" component={AuthPage} />
+          <Route path="/" component={Landing} />
+        </>
       ) : (
         <AppLayout>
           <Route path="/" component={Dashboard} />

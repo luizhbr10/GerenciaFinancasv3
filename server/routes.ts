@@ -1,30 +1,18 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, requireAuth } from "./auth";
 import { insertAccountSchema, insertCategorySchema, insertTransactionSchema, insertInvoiceSchema } from "@shared/schema";
 import { z } from "zod";
 
-export async function registerRoutes(app: Express): Promise<Server> {
+export function registerRoutes(app: Express): Server {
   // Auth middleware
-  await setupAuth(app);
-
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
-    }
-  });
+  setupAuth(app);
 
   // Dashboard routes
-  app.get('/api/dashboard', isAuthenticated, async (req: any, res) => {
+  app.get('/api/dashboard', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const dashboardData = await storage.getDashboardData(userId);
       res.json(dashboardData);
     } catch (error) {
@@ -34,9 +22,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Account routes
-  app.get('/api/accounts', isAuthenticated, async (req: any, res) => {
+  app.get('/api/accounts', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const accounts = await storage.getUserAccounts(userId);
       res.json(accounts);
     } catch (error) {
@@ -45,9 +33,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/accounts', isAuthenticated, async (req: any, res) => {
+  app.post('/api/accounts', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const accountData = insertAccountSchema.parse({ ...req.body, userId });
       const account = await storage.createAccount(accountData);
       res.json(account);
@@ -57,7 +45,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/accounts/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/accounts/:id', requireAuth, async (req: any, res) => {
     try {
       const { id } = req.params;
       const updates = insertAccountSchema.partial().parse(req.body);
@@ -69,7 +57,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/accounts/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/accounts/:id', requireAuth, async (req: any, res) => {
     try {
       const { id } = req.params;
       await storage.deleteAccount(id);
@@ -81,9 +69,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Category routes
-  app.get('/api/categories', isAuthenticated, async (req: any, res) => {
+  app.get('/api/categories', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const categories = await storage.getUserCategories(userId);
       res.json(categories);
     } catch (error) {
@@ -92,9 +80,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/categories', isAuthenticated, async (req: any, res) => {
+  app.post('/api/categories', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const categoryData = insertCategorySchema.parse({ ...req.body, userId });
       const category = await storage.createCategory(categoryData);
       res.json(category);
@@ -104,7 +92,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/categories/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/categories/:id', requireAuth, async (req: any, res) => {
     try {
       const { id } = req.params;
       const updates = insertCategorySchema.partial().parse(req.body);
@@ -116,7 +104,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/categories/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/categories/:id', requireAuth, async (req: any, res) => {
     try {
       const { id } = req.params;
       await storage.deleteCategory(id);
@@ -128,9 +116,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Transaction routes
-  app.get('/api/transactions', isAuthenticated, async (req: any, res) => {
+  app.get('/api/transactions', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { limit, accountId, categoryId, startDate, endDate } = req.query;
       
       let transactions;
@@ -155,9 +143,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/transactions', isAuthenticated, async (req: any, res) => {
+  app.post('/api/transactions', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const transactionData = insertTransactionSchema.parse({ ...req.body, userId });
       const transaction = await storage.createTransaction(transactionData);
       res.json(transaction);
@@ -167,7 +155,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/transactions/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/transactions/:id', requireAuth, async (req: any, res) => {
     try {
       const { id } = req.params;
       const updates = insertTransactionSchema.partial().parse(req.body);
@@ -179,7 +167,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/transactions/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/transactions/:id', requireAuth, async (req: any, res) => {
     try {
       const { id } = req.params;
       await storage.deleteTransaction(id);
@@ -191,9 +179,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Invoice routes
-  app.get('/api/invoices', isAuthenticated, async (req: any, res) => {
+  app.get('/api/invoices', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const invoices = await storage.getUserInvoices(userId);
       res.json(invoices);
     } catch (error) {
@@ -202,9 +190,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/invoices', isAuthenticated, async (req: any, res) => {
+  app.post('/api/invoices', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const invoiceData = insertInvoiceSchema.parse({ ...req.body, userId });
       const invoice = await storage.createInvoice(invoiceData);
       res.json(invoice);
@@ -214,7 +202,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/invoices/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/invoices/:id', requireAuth, async (req: any, res) => {
     try {
       const { id } = req.params;
       const updates = insertInvoiceSchema.partial().parse(req.body);
@@ -226,7 +214,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/invoices/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/invoices/:id', requireAuth, async (req: any, res) => {
     try {
       const { id } = req.params;
       await storage.deleteInvoice(id);
@@ -238,9 +226,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // DRE (Income Statement) routes
-  app.get('/api/dre', isAuthenticated, async (req: any, res) => {
+  app.get('/api/dre', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { startDate, endDate } = req.query;
       
       if (!startDate || !endDate) {
