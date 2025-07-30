@@ -12,6 +12,7 @@ import Transactions from "@/pages/transactions";
 import Invoices from "@/pages/invoices";
 import Categories from "@/pages/categories";
 import Reports from "@/pages/reports";
+import DRE from "@/pages/dre";
 import AppLayout from "@/components/layout/app-layout";
 
 function Router() {
@@ -29,6 +30,7 @@ function Router() {
           <Route path="/invoices" component={Invoices} />
           <Route path="/categories" component={Categories} />
           <Route path="/reports" component={Reports} />
+          <Route path="/dre" component={DRE} />
         </AppLayout>
       )}
       <Route component={NotFound} />

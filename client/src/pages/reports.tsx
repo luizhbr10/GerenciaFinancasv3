@@ -71,7 +71,7 @@ export default function Reports() {
   };
 
   // Calculate summary metrics
-  const summary = transactions?.reduce((acc: any, transaction: TransactionWithDetails) => {
+  const summary = (transactions as TransactionWithDetails[])?.reduce((acc: any, transaction: TransactionWithDetails) => {
     const amount = Number(transaction.amount);
     if (transaction.type === 'income') {
       acc.totalIncome += amount;
@@ -84,7 +84,7 @@ export default function Reports() {
   const netFlow = summary.totalIncome - summary.totalExpenses;
 
   // Calculate expenses by category
-  const expensesByCategory = transactions?.reduce((acc: any, transaction: TransactionWithDetails) => {
+  const expensesByCategory = (transactions as TransactionWithDetails[])?.reduce((acc: any, transaction: TransactionWithDetails) => {
     if (transaction.type === 'expense' && transaction.category) {
       const categoryName = transaction.category.name;
       const amount = Number(transaction.amount);
@@ -231,7 +231,7 @@ export default function Reports() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">
-              {transactions?.length || 0}
+              {(transactions as TransactionWithDetails[])?.length || 0}
             </div>
           </CardContent>
         </Card>

@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
+import type { User } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { 
   BarChart3, 
@@ -10,7 +11,8 @@ import {
   Tag, 
   Settings, 
   HelpCircle,
-  LogOut
+  LogOut,
+  FileText
 } from "lucide-react";
 
 const navigation = [
@@ -19,6 +21,7 @@ const navigation = [
   { name: 'Transações', href: '/transactions', icon: ArrowLeftRight },
   { name: 'Faturas', href: '/invoices', icon: File },
   { name: 'Relatórios', href: '/reports', icon: PieChart },
+  { name: 'DRE', href: '/dre', icon: FileText },
   { name: 'Categorias', href: '/categories', icon: Tag },
 ];
 
@@ -29,7 +32,7 @@ const secondaryNavigation = [
 
 export default function Sidebar() {
   const [location] = useLocation();
-  const { user } = useAuth();
+  const { user } = useAuth() as { user: User };
 
   return (
     <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-slate-200">
@@ -49,8 +52,8 @@ export default function Sidebar() {
           const isActive = location === item.href;
           return (
             <Link key={item.name} href={item.href}>
-              <a
-                className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+              <div
+                className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer ${
                   isActive
                     ? 'text-white bg-primary'
                     : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
@@ -58,7 +61,7 @@ export default function Sidebar() {
               >
                 <item.icon className="w-5 h-5 mr-3" />
                 <span>{item.name}</span>
-              </a>
+              </div>
             </Link>
           );
         })}
@@ -68,8 +71,8 @@ export default function Sidebar() {
             const isActive = location === item.href;
             return (
               <Link key={item.name} href={item.href}>
-                <a
-                  className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                <div
+                  className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer ${
                     isActive
                       ? 'text-white bg-primary'
                       : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
@@ -77,7 +80,7 @@ export default function Sidebar() {
                 >
                   <item.icon className="w-5 h-5 mr-3" />
                   <span>{item.name}</span>
-                </a>
+                </div>
               </Link>
             );
           })}

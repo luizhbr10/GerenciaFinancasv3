@@ -48,6 +48,7 @@ Preferred communication style: Simple, everyday language.
 - **Invoice System**: Client billing with status tracking (draft, pending, paid, overdue)
 - **Dashboard Analytics**: Financial summaries, charts, and recent activity
 - **Reporting**: Financial reports with date range filtering
+- **DRE (Income Statement)**: Complete Brazilian-style Demonstração do Resultado do Exercício with automatic categorization of revenues, costs, and expenses
 
 ## Data Flow
 

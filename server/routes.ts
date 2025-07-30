@@ -237,6 +237,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // DRE (Income Statement) routes
+  app.get('/api/dre', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { startDate, endDate } = req.query;
+      
+      if (!startDate || !endDate) {
+        return res.status(400).json({ message: "Start date and end date are required" });
+      }
+
+      const dreData = await storage.getDREData(
+        userId, 
+        new Date(startDate as string), 
+        new Date(endDate as string)
+      );
+      res.json(dreData);
+    } catch (error) {
+      console.error("Error fetching DRE data:", error);
+      res.status(500).json({ message: "Failed to fetch DRE data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

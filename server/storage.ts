@@ -61,6 +61,36 @@ export interface IStorage {
     pendingInvoicesCount: number;
     pendingInvoicesAmount: string;
   }>;
+
+  // DRE (Income Statement) data
+  getDREData(userId: string, startDate: Date, endDate: Date): Promise<{
+    receitas: {
+      receitaBruta: number;
+      receitaLiquida: number;
+      outrasReceitas: number;
+    };
+    custos: {
+      custoProdutos: number;
+      custoServicos: number;
+    };
+    despesas: {
+      despesasOperacionais: number;
+      despesasAdministrativas: number;
+      despesasComerciais: number;
+      despesasFinanceiras: number;
+      outrosDespesas: number;
+    };
+    resultados: {
+      receitaBruta: number;
+      receitaLiquida: number;
+      lucroOperacional: number;
+      lucroLiquido: number;
+    };
+    detalhamento: {
+      receitasPorCategoria: Array<{ categoria: string; valor: number; cor: string }>;
+      despesasPorCategoria: Array<{ categoria: string; valor: number; cor: string }>;
+    };
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -138,7 +168,7 @@ export class DatabaseStorage implements IStorage {
 
   // Transaction operations
   async getUserTransactions(userId: string, limit = 50): Promise<TransactionWithDetails[]> {
-    return await db
+    const result = await db
       .select({
         id: transactions.id,
         userId: transactions.userId,
@@ -158,6 +188,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(transactions.userId, userId))
       .orderBy(desc(transactions.date))
       .limit(limit);
+    return result as TransactionWithDetails[];
   }
 
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
@@ -192,7 +223,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTransactionsByAccount(accountId: string): Promise<TransactionWithDetails[]> {
-    return await db
+    const result = await db
       .select({
         id: transactions.id,
         userId: transactions.userId,
@@ -211,10 +242,11 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(categories, eq(transactions.categoryId, categories.id))
       .where(eq(transactions.accountId, accountId))
       .orderBy(desc(transactions.date));
+    return result as TransactionWithDetails[];
   }
 
   async getTransactionsByCategory(categoryId: string): Promise<TransactionWithDetails[]> {
-    return await db
+    const result = await db
       .select({
         id: transactions.id,
         userId: transactions.userId,
@@ -233,10 +265,11 @@ export class DatabaseStorage implements IStorage {
       .leftJoin(categories, eq(transactions.categoryId, categories.id))
       .where(eq(transactions.categoryId, categoryId))
       .orderBy(desc(transactions.date));
+    return result as TransactionWithDetails[];
   }
 
   async getTransactionsByDateRange(userId: string, startDate: Date, endDate: Date): Promise<TransactionWithDetails[]> {
-    return await db
+    const result = await db
       .select({
         id: transactions.id,
         userId: transactions.userId,
@@ -261,6 +294,7 @@ export class DatabaseStorage implements IStorage {
         )
       )
       .orderBy(desc(transactions.date));
+    return result as TransactionWithDetails[];
   }
 
   // Invoice operations
@@ -356,6 +390,166 @@ export class DatabaseStorage implements IStorage {
       monthlyExpenses: expensesData[0]?.total || '0',
       pendingInvoicesCount: Number(pendingInvoicesData[0]?.count) || 0,
       pendingInvoicesAmount: pendingInvoicesData[0]?.total || '0',
+    };
+  }
+
+  // DRE (Income Statement) data
+  async getDREData(userId: string, startDate: Date, endDate: Date): Promise<{
+    receitas: {
+      receitaBruta: number;
+      receitaLiquida: number;
+      outrasReceitas: number;
+    };
+    custos: {
+      custoProdutos: number;
+      custoServicos: number;
+    };
+    despesas: {
+      despesasOperacionais: number;
+      despesasAdministrativas: number;
+      despesasComerciais: number;
+      despesasFinanceiras: number;
+      outrosDespesas: number;
+    };
+    resultados: {
+      receitaBruta: number;
+      receitaLiquida: number;
+      lucroOperacional: number;
+      lucroLiquido: number;
+    };
+    detalhamento: {
+      receitasPorCategoria: Array<{ categoria: string; valor: number; cor: string }>;
+      despesasPorCategoria: Array<{ categoria: string; valor: number; cor: string }>;
+    };
+  }> {
+    // Get all transactions in the date range with categories
+    const transactionsData = await db
+      .select({
+        id: transactions.id,
+        type: transactions.type,
+        amount: transactions.amount,
+        categoryName: categories.name,
+        categoryColor: categories.color,
+      })
+      .from(transactions)
+      .leftJoin(categories, eq(transactions.categoryId, categories.id))
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          gte(transactions.date, startDate),
+          lte(transactions.date, endDate)
+        )
+      );
+
+    // Get paid invoices in the period (they count as revenue)
+    const paidInvoicesData = await db
+      .select({ amount: invoices.amount })
+      .from(invoices)
+      .where(
+        and(
+          eq(invoices.userId, userId),
+          eq(invoices.status, 'paid'),
+          gte(invoices.paidAt!, startDate),
+          lte(invoices.paidAt!, endDate)
+        )
+      );
+
+    // Initialize aggregators
+    const receitas = { receitaBruta: 0, receitaLiquida: 0, outrasReceitas: 0 };
+    const custos = { custoProdutos: 0, custoServicos: 0 };
+    const despesas = { 
+      despesasOperacionais: 0, 
+      despesasAdministrativas: 0, 
+      despesasComerciais: 0, 
+      despesasFinanceiras: 0, 
+      outrosDespesas: 0 
+    };
+
+    const receitasPorCategoria: { [key: string]: { valor: number; cor: string } } = {};
+    const despesasPorCategoria: { [key: string]: { valor: number; cor: string } } = {};
+
+    // Process transactions
+    transactionsData.forEach(transaction => {
+      const amount = Number(transaction.amount);
+      const categoryName = transaction.categoryName || 'Sem Categoria';
+      const categoryColor = transaction.categoryColor || '#3b82f6';
+
+      if (transaction.type === 'income') {
+        receitas.receitaBruta += amount;
+        
+        if (!receitasPorCategoria[categoryName]) {
+          receitasPorCategoria[categoryName] = { valor: 0, cor: categoryColor };
+        }
+        receitasPorCategoria[categoryName].valor += amount;
+      } else {
+        // Categorize expenses based on category names (simplified logic)
+        const lowerCategoryName = categoryName.toLowerCase();
+        
+        if (lowerCategoryName.includes('custo') || lowerCategoryName.includes('produto')) {
+          custos.custoProdutos += amount;
+        } else if (lowerCategoryName.includes('serviço') || lowerCategoryName.includes('servico')) {
+          custos.custoServicos += amount;
+        } else if (lowerCategoryName.includes('administrativ') || lowerCategoryName.includes('admin')) {
+          despesas.despesasAdministrativas += amount;
+        } else if (lowerCategoryName.includes('comercial') || lowerCategoryName.includes('venda') || lowerCategoryName.includes('marketing')) {
+          despesas.despesasComerciais += amount;
+        } else if (lowerCategoryName.includes('financ') || lowerCategoryName.includes('juros') || lowerCategoryName.includes('banco')) {
+          despesas.despesasFinanceiras += amount;
+        } else {
+          despesas.despesasOperacionais += amount;
+        }
+
+        if (!despesasPorCategoria[categoryName]) {
+          despesasPorCategoria[categoryName] = { valor: 0, cor: categoryColor };
+        }
+        despesasPorCategoria[categoryName].valor += amount;
+      }
+    });
+
+    // Add paid invoices to revenue
+    paidInvoicesData.forEach(invoice => {
+      const amount = Number(invoice.amount);
+      receitas.receitaBruta += amount;
+      
+      if (!receitasPorCategoria['Faturas Pagas']) {
+        receitasPorCategoria['Faturas Pagas'] = { valor: 0, cor: '#10b981' };
+      }
+      receitasPorCategoria['Faturas Pagas'].valor += amount;
+    });
+
+    // Calculate net revenue (assuming no deductions for simplicity)
+    receitas.receitaLiquida = receitas.receitaBruta;
+
+    // Calculate results
+    const totalCustos = custos.custoProdutos + custos.custoServicos;
+    const totalDespesas = despesas.despesasOperacionais + despesas.despesasAdministrativas + 
+                         despesas.despesasComerciais + despesas.despesasFinanceiras + despesas.outrosDespesas;
+    
+    const lucroOperacional = receitas.receitaLiquida - totalCustos - totalDespesas;
+    const lucroLiquido = lucroOperacional; // Simplified - no taxes/other adjustments
+
+    return {
+      receitas,
+      custos,
+      despesas,
+      resultados: {
+        receitaBruta: receitas.receitaBruta,
+        receitaLiquida: receitas.receitaLiquida,
+        lucroOperacional,
+        lucroLiquido,
+      },
+      detalhamento: {
+        receitasPorCategoria: Object.entries(receitasPorCategoria).map(([categoria, data]) => ({
+          categoria,
+          valor: data.valor,
+          cor: data.cor,
+        })),
+        despesasPorCategoria: Object.entries(despesasPorCategoria).map(([categoria, data]) => ({
+          categoria,
+          valor: data.valor,
+          cor: data.cor,
+        })),
+      },
     };
   }
 }
