@@ -1,7 +1,5 @@
 import { useIsMobile } from "@/hooks/use-mobile";
 import Sidebar from "./sidebar";
-import TipsTriggerButton from "@/components/financial-assistant/tips-trigger-button";
-import { useLocation } from "wouter";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -9,17 +7,6 @@ interface AppLayoutProps {
 
 export default function AppLayout({ children }: AppLayoutProps) {
   const isMobile = useIsMobile();
-  const [location] = useLocation();
-  
-  const getPageContext = () => {
-    if (location.includes('/accounts')) return 'accounts';
-    if (location.includes('/transactions')) return 'transactions';
-    if (location.includes('/invoices')) return 'invoices';
-    if (location.includes('/categories')) return 'categories';
-    if (location.includes('/reports')) return 'reports';
-    if (location.includes('/dre')) return 'dre';
-    return 'dashboard';
-  };
 
   return (
     <div className="flex h-screen bg-slate-50">
@@ -64,8 +51,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
           {children}
         </main>
       </div>
-      
-      <TipsTriggerButton currentPage={getPageContext()} />
     </div>
   );
 }

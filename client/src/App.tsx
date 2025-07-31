@@ -14,6 +14,7 @@ import Invoices from "@/pages/invoices";
 import Categories from "@/pages/categories";
 import Reports from "@/pages/reports";
 import DRE from "@/pages/dre";
+import AIAnalysis from "@/pages/ai-analysis";
 import AppLayout from "@/components/layout/app-layout";
 
 function Router() {
@@ -37,6 +38,7 @@ function Router() {
           <Route path="/categories" component={Categories} />
           <Route path="/reports" component={Reports} />
           <Route path="/dre" component={DRE} />
+          <Route path="/ai-analysis" component={AIAnalysis} />
         </AppLayout>
       )}
       <Route component={NotFound} />

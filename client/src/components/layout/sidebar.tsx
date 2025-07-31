@@ -12,7 +12,8 @@ import {
   Settings, 
   HelpCircle,
   LogOut,
-  FileText
+  FileText,
+  Brain
 } from "lucide-react";
 
 const navigation = [
@@ -20,6 +21,7 @@ const navigation = [
   { name: 'Contas', href: '/accounts', icon: Building },
   { name: 'Transações', href: '/transactions', icon: ArrowLeftRight },
   { name: 'Faturas', href: '/invoices', icon: File },
+  { name: 'Análise IA', href: '/ai-analysis', icon: Brain },
   { name: 'Relatórios', href: '/reports', icon: PieChart },
   { name: 'DRE', href: '/dre', icon: FileText },
   { name: 'Categorias', href: '/categories', icon: Tag },

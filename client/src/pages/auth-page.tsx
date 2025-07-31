@@ -44,11 +44,13 @@ export default function AuthPage() {
       return response.json();
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({
         title: "Login realizado com sucesso!",
         description: "Bem-vindo de volta ao sistema.",
       });
-      setLocation("/");
+      // Force redirect to dashboard
+      window.location.href = "/";
     },
     onError: (error: any) => {
       toast({
@@ -65,11 +67,13 @@ export default function AuthPage() {
       return response.json();
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({
         title: "Cadastro realizado com sucesso!",
         description: "Sua conta foi criada e você está logado.",
       });
-      setLocation("/");
+      // Force redirect to dashboard
+      window.location.href = "/";
     },
     onError: (error: any) => {
       toast({

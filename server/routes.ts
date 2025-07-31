@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { setupAuth, requireAuth } from "./auth";
 import { insertAccountSchema, insertCategorySchema, insertTransactionSchema, insertInvoiceSchema } from "@shared/schema";
 import { z } from "zod";
-import { generateFinancialTip, generateContextualTip } from "./openai";
+import { generateFinancialTip, generateFinancialAnalysis } from "./openai";
 
 export function registerRoutes(app: Express): Server {
   // Auth middleware
@@ -248,7 +248,73 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // AI Financial Tips routes
+  // AI Analysis routes
+  app.get('/api/ai-analysis', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      
+      // Get comprehensive financial data
+      const dashboardData = await storage.getDashboardData(userId);
+      const recentTransactions = await storage.getUserTransactions(userId, 20);
+      const categories = await storage.getUserCategories(userId);
+      
+      // Prepare data for AI analysis
+      const analysisData = {
+        userId,
+        totalBalance: parseFloat(dashboardData.totalBalance),
+        monthlyRevenue: parseFloat(dashboardData.monthlyRevenue),
+        monthlyExpenses: parseFloat(dashboardData.monthlyExpenses),
+        recentTransactions: recentTransactions.map(t => ({
+          type: t.type,
+          amount: parseFloat(t.amount),
+          category: categories.find(c => c.id === t.categoryId)?.name || 'Outros',
+          description: t.description,
+          date: t.date.toISOString()
+        })),
+        topExpenseCategories: dashboardData.topExpenseCategories || []
+      };
+      
+      const analysis = await generateFinancialAnalysis(analysisData);
+      res.json(analysis);
+    } catch (error) {
+      console.error("Error generating AI analysis:", error);
+      res.status(500).json({ error: "Erro ao gerar análise financeira" });
+    }
+  });
+
+  app.post('/api/ai-analysis/generate', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      
+      // Get fresh comprehensive data for new analysis
+      const dashboardData = await storage.getDashboardData(userId);
+      const recentTransactions = await storage.getUserTransactions(userId, 20);
+      const categories = await storage.getUserCategories(userId);
+      
+      const analysisData = {
+        userId,
+        totalBalance: parseFloat(dashboardData.totalBalance),
+        monthlyRevenue: parseFloat(dashboardData.monthlyRevenue),
+        monthlyExpenses: parseFloat(dashboardData.monthlyExpenses),
+        recentTransactions: recentTransactions.map(t => ({
+          type: t.type,
+          amount: parseFloat(t.amount),
+          category: categories.find(c => c.id === t.categoryId)?.name || 'Outros',
+          description: t.description,
+          date: t.date.toISOString()
+        })),
+        topExpenseCategories: dashboardData.topExpenseCategories || []
+      };
+      
+      const analysis = await generateFinancialAnalysis(analysisData);
+      res.json(analysis);
+    } catch (error) {
+      console.error("Error generating new AI analysis:", error);
+      res.status(500).json({ error: "Erro ao gerar nova análise financeira" });
+    }
+  });
+
+  // Legacy financial tips route (deprecated)
   app.get('/api/financial-tips/current', requireAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
