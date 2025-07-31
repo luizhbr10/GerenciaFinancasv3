@@ -14,7 +14,7 @@ export default function Landing() {
             </div>
             <span className="text-xl font-bold text-slate-900">FinanceFlow</span>
           </div>
-          <Button onClick={() => window.location.href = '/api/login'}>
+          <Button onClick={() => window.location.href = '/auth'}>
             Entrar
           </Button>
         </div>
@@ -35,7 +35,7 @@ export default function Landing() {
             <Button 
               size="lg" 
               className="text-lg px-8 py-3"
-              onClick={() => window.location.href = '/api/login'}
+              onClick={() => window.location.href = '/auth'}
             >
               Começar Agora
             </Button>
