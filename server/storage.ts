@@ -55,7 +55,7 @@ export interface IStorage {
   getInvoice(id: string): Promise<Invoice | undefined>;
 
   // Dashboard data
-  getDashboardData(userId: string): Promise<{
+  getDashboardData(userId: string, startDate?: Date, endDate?: Date): Promise<{
     totalBalance: string;
     monthlyRevenue: string;
     monthlyExpenses: string;
@@ -325,25 +325,44 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Dashboard data
-  async getDashboardData(userId: string): Promise<{
+  async getDashboardData(userId: string, startDate?: Date, endDate?: Date): Promise<{
     totalBalance: string;
     monthlyRevenue: string;
     monthlyExpenses: string;
     pendingInvoicesCount: number;
     pendingInvoicesAmount: string;
   }> {
-    // Get total balance from all accounts
-    const accountsData = await db
-      .select({ totalBalance: sum(accounts.balance) })
-      .from(accounts)
-      .where(and(eq(accounts.userId, userId), eq(accounts.isActive, true)));
+    // Calculate total balance from all transactions (income - expenses)
+    const allIncomeData = await db
+      .select({ total: sum(transactions.amount) })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          eq(transactions.type, 'income')
+        )
+      );
 
-    // Get current month's date range
+    const allExpensesData = await db
+      .select({ total: sum(transactions.amount) })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          eq(transactions.type, 'expense')
+        )
+      );
+
+    const totalIncome = Number(allIncomeData[0]?.total || 0);
+    const totalExpenses = Number(allExpensesData[0]?.total || 0);
+    const totalBalance = totalIncome - totalExpenses;
+
+    // Use provided date range or default to current month
     const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const periodStartDate = startDate || new Date(now.getFullYear(), now.getMonth(), 1);
+    const periodEndDate = endDate || new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-    // Get monthly revenue
+    // Get period revenue
     const revenueData = await db
       .select({ total: sum(transactions.amount) })
       .from(transactions)
@@ -351,12 +370,12 @@ export class DatabaseStorage implements IStorage {
         and(
           eq(transactions.userId, userId),
           eq(transactions.type, 'income'),
-          gte(transactions.date, startOfMonth),
-          lte(transactions.date, endOfMonth)
+          gte(transactions.date, periodStartDate),
+          lte(transactions.date, periodEndDate)
         )
       );
 
-    // Get monthly expenses
+    // Get period expenses
     const expensesData = await db
       .select({ total: sum(transactions.amount) })
       .from(transactions)
@@ -364,8 +383,8 @@ export class DatabaseStorage implements IStorage {
         and(
           eq(transactions.userId, userId),
           eq(transactions.type, 'expense'),
-          gte(transactions.date, startOfMonth),
-          lte(transactions.date, endOfMonth)
+          gte(transactions.date, periodStartDate),
+          lte(transactions.date, periodEndDate)
         )
       );
 
@@ -384,7 +403,7 @@ export class DatabaseStorage implements IStorage {
       );
 
     return {
-      totalBalance: accountsData[0]?.totalBalance || '0',
+      totalBalance: totalBalance.toString(),
       monthlyRevenue: revenueData[0]?.total || '0',
       monthlyExpenses: expensesData[0]?.total || '0',
       pendingInvoicesCount: Number(pendingInvoicesData[0]?.count) || 0,

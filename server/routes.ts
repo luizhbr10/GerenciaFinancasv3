@@ -39,7 +39,13 @@ export function registerRoutes(app: Express): Server {
   app.get('/api/dashboard', requireAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const dashboardData = await storage.getDashboardData(userId);
+      const { startDate, endDate } = req.query;
+      
+      const dashboardData = await storage.getDashboardData(
+        userId,
+        startDate ? new Date(startDate as string) : undefined,
+        endDate ? new Date(endDate as string) : undefined
+      );
       res.json(dashboardData);
     } catch (error) {
       console.error("Error fetching dashboard data:", error);

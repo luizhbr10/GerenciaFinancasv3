@@ -1,10 +1,48 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Wallet, TrendingUp, TrendingDown, File } from "lucide-react";
+import type { DashboardData } from "@shared/schema";
 
-export default function FinancialSummaryCards() {
-  const { data: dashboardData, isLoading } = useQuery({
-    queryKey: ["/api/dashboard"],
+interface FinancialSummaryCardsProps {
+  dateFilter: string;
+}
+
+export default function FinancialSummaryCards({ dateFilter }: FinancialSummaryCardsProps) {
+  // Calculate date range based on filter
+  const getDateRange = (filter: string) => {
+    const now = new Date();
+    let startDate, endDate;
+
+    switch (filter) {
+      case "lastMonth":
+        startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        endDate = new Date(now.getFullYear(), now.getMonth(), 0);
+        break;
+      case "last3Months":
+        startDate = new Date(now.getFullYear(), now.getMonth() - 3, 1);
+        endDate = now;
+        break;
+      case "thisYear":
+        startDate = new Date(now.getFullYear(), 0, 1);
+        endDate = now;
+        break;
+      case "lastYear":
+        startDate = new Date(now.getFullYear() - 1, 0, 1);
+        endDate = new Date(now.getFullYear() - 1, 11, 31);
+        break;
+      default: // thisMonth
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        break;
+    }
+
+    return { startDate, endDate };
+  };
+
+  const { startDate, endDate } = getDateRange(dateFilter);
+
+  const { data: dashboardData, isLoading } = useQuery<DashboardData>({
+    queryKey: ["/api/dashboard", { startDate: startDate.toISOString(), endDate: endDate.toISOString() }],
     retry: false,
   });
 
@@ -31,29 +69,41 @@ export default function FinancialSummaryCards() {
     );
   }
 
+  const getPeriodLabel = (filter: string) => {
+    switch (filter) {
+      case "lastMonth": return "do Mês Passado";
+      case "last3Months": return "dos Últimos 3 Meses";
+      case "thisYear": return "do Ano";
+      case "lastYear": return "do Ano Passado";
+      default: return "do Mês";
+    }
+  };
+
+  const periodLabel = getPeriodLabel(dateFilter);
+
   const cards = [
     {
       title: "Saldo Total",
       value: formatCurrency(dashboardData?.totalBalance || 0),
-      change: "+12,5% este mês",
-      changeType: "positive",
+      change: `Acumulado até hoje`,
+      changeType: Number(dashboardData?.totalBalance || 0) >= 0 ? "positive" : "negative",
       icon: Wallet,
       bgColor: "bg-green-100",
       iconColor: "text-green-600"
     },
     {
-      title: "Receitas do Mês",
+      title: `Receitas ${periodLabel}`,
       value: formatCurrency(dashboardData?.monthlyRevenue || 0),
-      change: "+8,2% vs. mês anterior",
+      change: `Total do período`,
       changeType: "positive",
       icon: TrendingUp,
       bgColor: "bg-blue-100",
       iconColor: "text-blue-600"
     },
     {
-      title: "Despesas do Mês",
+      title: `Despesas ${periodLabel}`,
       value: formatCurrency(dashboardData?.monthlyExpenses || 0),
-      change: "+3,1% vs. mês anterior",
+      change: `Total do período`,
       changeType: "negative",
       icon: TrendingDown,
       bgColor: "bg-red-100",

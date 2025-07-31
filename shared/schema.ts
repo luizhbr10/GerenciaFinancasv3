@@ -209,3 +209,12 @@ export type TransactionWithDetails = Transaction & {
 export type AccountWithTransactions = Account & {
   transactions: Transaction[];
 };
+
+// Dashboard data type
+export type DashboardData = {
+  totalBalance: string;
+  monthlyRevenue: string;
+  monthlyExpenses: string;
+  pendingInvoicesCount: number;
+  pendingInvoicesAmount: string;
+};
