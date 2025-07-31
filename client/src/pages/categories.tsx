@@ -91,12 +91,12 @@ export default function Categories() {
   };
 
   // Filter categories
-  const filteredCategories = categories?.filter((category: Category) => {
+  const filteredCategories = (categories as Category[] || []).filter((category: Category) => {
     const matchesSearch = category.name.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesType = !selectedType || category.type === selectedType;
+    const matchesType = !selectedType || selectedType === "all" || category.type === selectedType;
     
     return matchesSearch && matchesType;
-  }) || [];
+  });
 
   if (isLoading || !isAuthenticated) {
     return (
@@ -182,7 +182,7 @@ export default function Categories() {
                 <SelectValue placeholder="Tipo" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos os tipos</SelectItem>
+                <SelectItem value="all">Todos os tipos</SelectItem>
                 <SelectItem value="income">Receita</SelectItem>
                 <SelectItem value="expense">Despesa</SelectItem>
               </SelectContent>
@@ -192,7 +192,7 @@ export default function Categories() {
               variant="outline" 
               onClick={() => {
                 setSearchTerm("");
-                setSelectedType("");
+                setSelectedType("all");
               }}
             >
               Limpar Filtros

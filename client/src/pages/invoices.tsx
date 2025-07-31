@@ -168,15 +168,15 @@ export default function Invoices() {
   };
 
   // Filter invoices
-  const filteredInvoices = invoices?.filter((invoice: Invoice) => {
+  const filteredInvoices = (invoices as Invoice[] || []).filter((invoice: Invoice) => {
     const matchesSearch = 
       invoice.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       invoice.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
       invoice.clientEmail.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = !selectedStatus || invoice.status === selectedStatus;
+    const matchesStatus = !selectedStatus || selectedStatus === "all" || invoice.status === selectedStatus;
     
     return matchesSearch && matchesStatus;
-  }) || [];
+  });
 
   if (isLoading || !isAuthenticated) {
     return (
@@ -260,7 +260,7 @@ export default function Invoices() {
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos os status</SelectItem>
+                <SelectItem value="all">Todos os status</SelectItem>
                 <SelectItem value="draft">Rascunho</SelectItem>
                 <SelectItem value="pending">Pendente</SelectItem>
                 <SelectItem value="paid">Pago</SelectItem>
@@ -273,7 +273,7 @@ export default function Invoices() {
               variant="outline" 
               onClick={() => {
                 setSearchTerm("");
-                setSelectedStatus("");
+                setSelectedStatus("all");
               }}
             >
               Limpar Filtros

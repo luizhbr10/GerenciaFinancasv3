@@ -114,14 +114,14 @@ export default function Transactions() {
   };
 
   // Filter transactions
-  const filteredTransactions = transactions?.filter((transaction: TransactionWithDetails) => {
+  const filteredTransactions = (transactions as TransactionWithDetails[] || []).filter((transaction: TransactionWithDetails) => {
     const matchesSearch = transaction.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesAccount = !selectedAccount || transaction.accountId === selectedAccount;
-    const matchesCategory = !selectedCategory || transaction.categoryId === selectedCategory;
-    const matchesType = !selectedType || transaction.type === selectedType;
+    const matchesAccount = !selectedAccount || selectedAccount === "all" || transaction.accountId === selectedAccount;
+    const matchesCategory = !selectedCategory || selectedCategory === "all" || transaction.categoryId === selectedCategory;
+    const matchesType = !selectedType || selectedType === "all" || transaction.type === selectedType;
     
     return matchesSearch && matchesAccount && matchesCategory && matchesType;
-  }) || [];
+  });
 
   if (isLoading || !isAuthenticated) {
     return (
@@ -205,7 +205,7 @@ export default function Transactions() {
                 <SelectValue placeholder="Tipo" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos os tipos</SelectItem>
+                <SelectItem value="all">Todos os tipos</SelectItem>
                 <SelectItem value="income">Receita</SelectItem>
                 <SelectItem value="expense">Despesa</SelectItem>
               </SelectContent>
@@ -216,8 +216,8 @@ export default function Transactions() {
                 <SelectValue placeholder="Conta" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todas as contas</SelectItem>
-                {accounts?.map((account: Account) => (
+                <SelectItem value="all">Todas as contas</SelectItem>
+                {(accounts as Account[] || []).map((account: Account) => (
                   <SelectItem key={account.id} value={account.id}>
                     {account.name}
                   </SelectItem>
@@ -230,8 +230,8 @@ export default function Transactions() {
                 <SelectValue placeholder="Categoria" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todas as categorias</SelectItem>
-                {categories?.map((category: Category) => (
+                <SelectItem value="all">Todas as categorias</SelectItem>
+                {(categories as Category[] || []).map((category: Category) => (
                   <SelectItem key={category.id} value={category.id}>
                     {category.name}
                   </SelectItem>
@@ -243,9 +243,9 @@ export default function Transactions() {
               variant="outline" 
               onClick={() => {
                 setSearchTerm("");
-                setSelectedAccount("");
-                setSelectedCategory("");
-                setSelectedType("");
+                setSelectedAccount("all");
+                setSelectedCategory("all");
+                setSelectedType("all");
               }}
             >
               Limpar Filtros
