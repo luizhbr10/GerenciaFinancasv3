@@ -1,10 +1,35 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import multer from "multer";
 import { storage } from "./storage";
 import { setupAuth, requireAuth } from "./auth";
 import { insertAccountSchema, insertCategorySchema, insertTransactionSchema, insertInvoiceSchema } from "@shared/schema";
 import { z } from "zod";
 import { generateFinancialTip, generateFinancialAnalysis } from "./openai";
+import { bankStatementProcessor } from "./bank-statement-processor";
+
+// Configure multer for file uploads
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      'application/pdf',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'text/csv',
+      'application/x-ofx'
+    ];
+    
+    if (allowedTypes.includes(file.mimetype) || file.originalname.toLowerCase().endsWith('.ofx')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Formato de arquivo não suportado'));
+    }
+  }
+});
 
 export function registerRoutes(app: Express): Server {
   // Auth middleware
@@ -270,8 +295,7 @@ export function registerRoutes(app: Express): Server {
           category: categories.find(c => c.id === t.categoryId)?.name || 'Outros',
           description: t.description,
           date: t.date.toISOString()
-        })),
-        topExpenseCategories: dashboardData.topExpenseCategories || []
+        }))
       };
       
       const analysis = await generateFinancialAnalysis(analysisData);
@@ -302,8 +326,7 @@ export function registerRoutes(app: Express): Server {
           category: categories.find(c => c.id === t.categoryId)?.name || 'Outros',
           description: t.description,
           date: t.date.toISOString()
-        })),
-        topExpenseCategories: dashboardData.topExpenseCategories || []
+        }))
       };
       
       const analysis = await generateFinancialAnalysis(analysisData);
@@ -311,6 +334,89 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error generating new AI analysis:", error);
       res.status(500).json({ error: "Erro ao gerar nova análise financeira" });
+    }
+  });
+
+  // Bank Statement Upload and Processing routes
+  app.post('/api/bank-statement/upload', requireAuth, upload.single('bankStatement'), async (req: any, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'Nenhum arquivo enviado' });
+      }
+
+      const result = await bankStatementProcessor.processFile(req.file);
+      res.json(result);
+    } catch (error) {
+      console.error("Bank statement upload error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : 'Erro ao processar arquivo' 
+      });
+    }
+  });
+
+  app.post('/api/bank-statement/import', requireAuth, async (req: any, res) => {
+    try {
+      const { transactions } = req.body;
+      const userId = req.user.id;
+
+      if (!transactions || !Array.isArray(transactions)) {
+        return res.status(400).json({ error: 'Dados de transações inválidos' });
+      }
+
+      // Get or create default account and categories
+      let accounts = await storage.getUserAccounts(userId);
+      let defaultAccount = accounts.find(acc => acc.name === 'Conta Importada');
+      
+      if (!defaultAccount) {
+        defaultAccount = await storage.createAccount({
+          userId,
+          name: 'Conta Importada',
+          type: 'checking',
+          balance: '0'
+        });
+      }
+
+      const categories = await storage.getUserCategories(userId);
+      const importedTransactions = [];
+
+      for (const transaction of transactions) {
+        // Find or create category
+        let category = categories.find(cat => 
+          cat.name.toLowerCase() === transaction.category.toLowerCase()
+        );
+        
+        if (!category) {
+          category = await storage.createCategory({
+            userId,
+            name: transaction.category,
+            type: transaction.type,
+            color: '#6366f1'
+          });
+        }
+
+        // Create transaction
+        const newTransaction = await storage.createTransaction({
+          userId,
+          accountId: defaultAccount.id,
+          categoryId: category.id,
+          amount: transaction.amount.toString(),
+          type: transaction.type,
+          description: transaction.description,
+          date: new Date(transaction.date)
+        });
+
+        importedTransactions.push(newTransaction);
+      }
+
+      res.json({ 
+        message: 'Transações importadas com sucesso',
+        imported: importedTransactions.length 
+      });
+    } catch (error) {
+      console.error("Transaction import error:", error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : 'Erro ao importar transações' 
+      });
     }
   });
 
@@ -336,8 +442,7 @@ export function registerRoutes(app: Express): Server {
           category: categories.find(c => c.id === t.categoryId)?.name || 'Outros',
           description: t.description,
           date: t.date.toISOString()
-        })),
-        topExpenseCategories: dashboardData.topExpenseCategories || []
+        }))
       };
       
       const tip = await generateFinancialTip(tipData);
@@ -372,8 +477,7 @@ export function registerRoutes(app: Express): Server {
           category: categories.find(c => c.id === t.categoryId)?.name || 'Outros',
           description: t.description,
           date: t.date.toISOString()
-        })),
-        topExpenseCategories: dashboardData.topExpenseCategories || []
+        }))
       };
       
       const tip = await generateFinancialTip(tipData);

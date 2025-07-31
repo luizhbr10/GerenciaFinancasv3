@@ -10,8 +10,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, ArrowUpCircle, ArrowDownCircle, Search, Filter, Edit, Trash2 } from "lucide-react";
+import { Plus, ArrowUpCircle, ArrowDownCircle, Search, Filter, Edit, Trash2, Upload } from "lucide-react";
 import TransactionForm from "@/components/forms/transaction-form";
+import BankStatementUpload from "@/components/forms/bank-statement-upload";
 import type { TransactionWithDetails, Account, Category } from "@shared/schema";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -21,6 +22,7 @@ export default function Transactions() {
   const { isAuthenticated, isLoading } = useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<TransactionWithDetails | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedAccount, setSelectedAccount] = useState<string>("");
@@ -159,25 +161,42 @@ export default function Transactions() {
           <h1 className="text-2xl font-bold text-slate-900">Transações</h1>
           <p className="text-slate-600">Gerencie suas receitas e despesas</p>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={handleDialogClose}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="w-4 h-4 mr-2" />
-              Nova Transação
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>
-                {editingTransaction ? 'Editar Transação' : 'Nova Transação'}
-              </DialogTitle>
-            </DialogHeader>
-            <TransactionForm 
-              transaction={editingTransaction} 
-              onSuccess={handleDialogClose}
-            />
-          </DialogContent>
-        </Dialog>
+        <div className="flex space-x-2">
+          <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Upload className="w-4 h-4 mr-2" />
+                Importar Extrato
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Importar Extrato Bancário</DialogTitle>
+              </DialogHeader>
+              <BankStatementUpload onSuccess={() => setIsUploadDialogOpen(false)} />
+            </DialogContent>
+          </Dialog>
+          
+          <Dialog open={isDialogOpen} onOpenChange={handleDialogClose}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="w-4 h-4 mr-2" />
+                Nova Transação
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>
+                  {editingTransaction ? 'Editar Transação' : 'Nova Transação'}
+                </DialogTitle>
+              </DialogHeader>
+              <TransactionForm 
+                transaction={editingTransaction} 
+                onSuccess={handleDialogClose}
+              />
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       {/* Filters */}
