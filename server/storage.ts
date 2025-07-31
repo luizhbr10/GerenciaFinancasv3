@@ -332,37 +332,21 @@ export class DatabaseStorage implements IStorage {
     pendingInvoicesCount: number;
     pendingInvoicesAmount: string;
   }> {
-    // Calculate total balance from all transactions (income - expenses)
-    const allIncomeData = await db
+    // Calculate total balance from all transactions
+    // Note: expenses are stored as negative values, income as positive
+    const totalBalanceData = await db
       .select({ total: sum(transactions.amount) })
       .from(transactions)
-      .where(
-        and(
-          eq(transactions.userId, userId),
-          eq(transactions.type, 'income')
-        )
-      );
+      .where(eq(transactions.userId, userId));
 
-    const allExpensesData = await db
-      .select({ total: sum(transactions.amount) })
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.userId, userId),
-          eq(transactions.type, 'expense')
-        )
-      );
-
-    const totalIncome = Number(allIncomeData[0]?.total || 0);
-    const totalExpenses = Number(allExpensesData[0]?.total || 0);
-    const totalBalance = totalIncome - totalExpenses;
+    const totalBalance = Number(totalBalanceData[0]?.total || 0);
 
     // Use provided date range or default to current month
     const now = new Date();
     const periodStartDate = startDate || new Date(now.getFullYear(), now.getMonth(), 1);
     const periodEndDate = endDate || new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-    // Get period revenue
+    // Get period revenue (positive amounts)
     const revenueData = await db
       .select({ total: sum(transactions.amount) })
       .from(transactions)
@@ -375,7 +359,7 @@ export class DatabaseStorage implements IStorage {
         )
       );
 
-    // Get period expenses
+    // Get period expenses (negative amounts, convert to positive for display)
     const expensesData = await db
       .select({ total: sum(transactions.amount) })
       .from(transactions)
@@ -404,8 +388,8 @@ export class DatabaseStorage implements IStorage {
 
     return {
       totalBalance: totalBalance.toString(),
-      monthlyRevenue: revenueData[0]?.total || '0',
-      monthlyExpenses: expensesData[0]?.total || '0',
+      monthlyRevenue: (Number(revenueData[0]?.total || 0)).toString(),
+      monthlyExpenses: Math.abs(Number(expensesData[0]?.total || 0)).toString(), // Convert negative to positive for display
       pendingInvoicesCount: Number(pendingInvoicesData[0]?.count) || 0,
       pendingInvoicesAmount: pendingInvoicesData[0]?.total || '0',
     };

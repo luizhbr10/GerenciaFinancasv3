@@ -7,6 +7,7 @@ import { insertAccountSchema, insertCategorySchema, insertTransactionSchema, ins
 import { z } from "zod";
 import { generateFinancialTip, generateFinancialAnalysis } from "./openai";
 import { bankStatementProcessor } from "./bank-statement-processor";
+import { analyzeTransactionsWithAI, createCategoriesIfNeeded } from './ai-categorization';
 
 // Configure multer for file uploads
 const upload = multer({
@@ -369,7 +370,9 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ error: 'Dados de transações inválidos' });
       }
 
-      // Get or create default account and categories
+      console.log(`Starting AI categorization for ${transactions.length} transactions...`);
+
+      // Get or create default account
       let accounts = await storage.getUserAccounts(userId);
       let defaultAccount = accounts.find(acc => acc.name === 'Conta Importada');
       
@@ -382,41 +385,81 @@ export function registerRoutes(app: Express): Server {
         });
       }
 
-      const categories = await storage.getUserCategories(userId);
+      // Get existing categories
+      const existingCategories = await storage.getUserCategories(userId);
+      const categoryMapping: { [key: string]: string } = {};
+      existingCategories.forEach(cat => {
+        categoryMapping[cat.name] = cat.id;
+      });
+
+      // Use AI to analyze and categorize transactions
+      const { analyzedTransactions, suggestedNewCategories } = await analyzeTransactionsWithAI(
+        transactions.map(t => ({
+          description: t.description,
+          amount: parseFloat(t.amount),
+          date: t.date
+        })),
+        categoryMapping
+      );
+
+      console.log(`AI suggested ${suggestedNewCategories.length} new categories`);
+
+      // Create new categories if needed
+      const updatedCategoryMapping = await createCategoriesIfNeeded(
+        storage,
+        userId,
+        suggestedNewCategories,
+        categoryMapping
+      );
+
       const importedTransactions = [];
 
-      for (const transaction of transactions) {
-        // Find or create category
-        let category = categories.find(cat => 
-          cat.name.toLowerCase() === transaction.category.toLowerCase()
-        );
-        
-        if (!category) {
-          category = await storage.createCategory({
-            userId,
-            name: transaction.category,
-            type: transaction.type,
-            color: '#6366f1'
-          });
+      // Process each transaction with AI categorization
+      for (let i = 0; i < transactions.length; i++) {
+        const transaction = transactions[i];
+        const aiAnalysis = analyzedTransactions[i];
+
+        if (!aiAnalysis) {
+          console.warn(`No AI analysis for transaction ${i}`);
+          continue;
         }
 
-        // Create transaction
+        // Find category ID
+        const categoryId = updatedCategoryMapping[aiAnalysis.category];
+        if (!categoryId) {
+          console.warn(`Category ${aiAnalysis.category} not found for transaction ${i}`);
+          continue;
+        }
+
+        // Create transaction with AI-determined type and category
         const newTransaction = await storage.createTransaction({
           userId,
           accountId: defaultAccount.id,
-          categoryId: category.id,
+          categoryId,
           amount: transaction.amount.toString(),
-          type: transaction.type,
-          description: transaction.description,
+          type: aiAnalysis.type,
+          description: `${transaction.description} [IA: ${aiAnalysis.reasoning}]`,
           date: new Date(transaction.date)
         });
 
-        importedTransactions.push(newTransaction);
+        importedTransactions.push({
+          ...newTransaction,
+          aiAnalysis: {
+            category: aiAnalysis.category,
+            confidence: aiAnalysis.confidence,
+            reasoning: aiAnalysis.reasoning
+          }
+        });
       }
 
+      console.log(`Successfully imported ${importedTransactions.length} transactions with AI categorization`);
+
       res.json({ 
-        message: 'Transações importadas com sucesso',
-        imported: importedTransactions.length 
+        message: 'Transações importadas e categorizadas automaticamente com sucesso',
+        imported: importedTransactions.length,
+        aiCategorized: analyzedTransactions.length,
+        newCategoriesCreated: suggestedNewCategories.length,
+        transactions: importedTransactions
       });
     } catch (error) {
       console.error("Transaction import error:", error);
