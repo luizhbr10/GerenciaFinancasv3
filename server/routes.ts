@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { setupAuth, requireAuth } from "./auth";
 import { insertAccountSchema, insertCategorySchema, insertTransactionSchema, insertInvoiceSchema } from "@shared/schema";
 import { z } from "zod";
+import { generateFinancialTip, generateContextualTip } from "./openai";
 
 export function registerRoutes(app: Express): Server {
   // Auth middleware
@@ -244,6 +245,79 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error fetching DRE data:", error);
       res.status(500).json({ message: "Failed to fetch DRE data" });
+    }
+  });
+
+  // AI Financial Tips routes
+  app.get('/api/financial-tips/current', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      
+      // Get dashboard data for AI analysis
+      const dashboardData = await storage.getDashboardData(userId);
+      const recentTransactions = await storage.getUserTransactions(userId, 10);
+      const categories = await storage.getUserCategories(userId);
+      
+      // Prepare data for AI
+      const tipData = {
+        userId,
+        totalBalance: parseFloat(dashboardData.totalBalance),
+        monthlyRevenue: parseFloat(dashboardData.monthlyRevenue),
+        monthlyExpenses: parseFloat(dashboardData.monthlyExpenses),
+        recentTransactions: recentTransactions.map(t => ({
+          type: t.type,
+          amount: parseFloat(t.amount),  
+          category: categories.find(c => c.id === t.categoryId)?.name || 'Outros',
+          description: t.description,
+          date: t.date.toISOString()
+        })),
+        topExpenseCategories: dashboardData.topExpenseCategories || []
+      };
+      
+      const tip = await generateFinancialTip(tipData);
+      res.json({
+        ...tip,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error generating financial tip:", error);
+      res.status(500).json({ error: "Erro ao gerar dica financeira" });
+    }
+  });
+
+  app.post('/api/financial-tips/generate', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { context } = req.body;
+      
+      // Get fresh data for new tip
+      const dashboardData = await storage.getDashboardData(userId);
+      const recentTransactions = await storage.getUserTransactions(userId, 10);
+      const categories = await storage.getUserCategories(userId);
+      
+      const tipData = {
+        userId,
+        totalBalance: parseFloat(dashboardData.totalBalance),
+        monthlyRevenue: parseFloat(dashboardData.monthlyRevenue),
+        monthlyExpenses: parseFloat(dashboardData.monthlyExpenses),
+        recentTransactions: recentTransactions.map(t => ({
+          type: t.type,
+          amount: parseFloat(t.amount),
+          category: categories.find(c => c.id === t.categoryId)?.name || 'Outros',
+          description: t.description,
+          date: t.date.toISOString()
+        })),
+        topExpenseCategories: dashboardData.topExpenseCategories || []
+      };
+      
+      const tip = await generateFinancialTip(tipData);
+      res.json({
+        ...tip,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Error generating new financial tip:", error);
+      res.status(500).json({ error: "Erro ao gerar nova dica financeira" });
     }
   });
 
