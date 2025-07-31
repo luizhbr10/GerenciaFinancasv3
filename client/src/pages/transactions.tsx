@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, ArrowUpCircle, ArrowDownCircle, Search, Filter, Edit, Trash2, Upload } from "lucide-react";
 import TransactionForm from "@/components/forms/transaction-form";
 import BankStatementUpload from "@/components/forms/bank-statement-upload";
@@ -28,6 +29,8 @@ export default function Transactions() {
   const [selectedAccount, setSelectedAccount] = useState<string>("all");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedType, setSelectedType] = useState<string>("all");
+  const [selectedTransactions, setSelectedTransactions] = useState<Set<string>>(new Set());
+  const [isSelectMode, setIsSelectMode] = useState(false);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -110,6 +113,61 @@ export default function Transactions() {
     }
   };
 
+  const deleteMultipleTransactions = useMutation({
+    mutationFn: async (transactionIds: string[]) => {
+      const deletePromises = transactionIds.map(id => 
+        apiRequest("DELETE", `/api/transactions/${id}`)
+      );
+      return Promise.all(deletePromises);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+      setSelectedTransactions(new Set());
+      setIsSelectMode(false);
+      toast({
+        title: "Sucesso",
+        description: "Transações excluídas com sucesso.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro",
+        description: "Erro ao excluir transações. Tente novamente.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSelectTransaction = (transactionId: string, checked: boolean) => {
+    const newSelected = new Set(selectedTransactions);
+    if (checked) {
+      newSelected.add(transactionId);
+    } else {
+      newSelected.delete(transactionId);
+    }
+    setSelectedTransactions(newSelected);
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      const allIds = new Set(filteredTransactions.map(t => t.id));
+      setSelectedTransactions(allIds);
+    } else {
+      setSelectedTransactions(new Set());
+    }
+  };
+
+  const handleDeleteSelected = () => {
+    if (selectedTransactions.size === 0) return;
+    
+    const count = selectedTransactions.size;
+    if (confirm(`Tem certeza que deseja excluir ${count} transação${count > 1 ? 'ões' : ''}?`)) {
+      deleteMultipleTransactions.mutate(Array.from(selectedTransactions));
+    }
+  };
+
   const handleDialogClose = () => {
     setIsDialogOpen(false);
     setEditingTransaction(null);
@@ -162,40 +220,71 @@ export default function Transactions() {
           <p className="text-slate-600">Gerencie suas receitas e despesas</p>
         </div>
         <div className="flex space-x-2">
-          <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline">
-                <Upload className="w-4 h-4 mr-2" />
-                Importar Extrato
+          {isSelectMode ? (
+            <>
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setIsSelectMode(false);
+                  setSelectedTransactions(new Set());
+                }}
+              >
+                Cancelar
               </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Importar Extrato Bancário</DialogTitle>
-              </DialogHeader>
-              <BankStatementUpload onSuccess={() => setIsUploadDialogOpen(false)} />
-            </DialogContent>
-          </Dialog>
-          
-          <Dialog open={isDialogOpen} onOpenChange={handleDialogClose}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="w-4 h-4 mr-2" />
-                Nova Transação
+              <Button 
+                variant="destructive" 
+                onClick={handleDeleteSelected}
+                disabled={selectedTransactions.size === 0}
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                Excluir Selecionadas ({selectedTransactions.size})
               </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>
-                  {editingTransaction ? 'Editar Transação' : 'Nova Transação'}
-                </DialogTitle>
-              </DialogHeader>
-              <TransactionForm 
-                transaction={editingTransaction} 
-                onSuccess={handleDialogClose}
-              />
-            </DialogContent>
-          </Dialog>
+            </>
+          ) : (
+            <>
+              <Button 
+                variant="outline" 
+                onClick={() => setIsSelectMode(true)}
+                disabled={filteredTransactions.length === 0}
+              >
+                Selecionar
+              </Button>
+              <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Importar Extrato
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Importar Extrato Bancário</DialogTitle>
+                  </DialogHeader>
+                  <BankStatementUpload onSuccess={() => setIsUploadDialogOpen(false)} />
+                </DialogContent>
+              </Dialog>
+              
+              <Dialog open={isDialogOpen} onOpenChange={handleDialogClose}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Nova Transação
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>
+                      {editingTransaction ? 'Editar Transação' : 'Nova Transação'}
+                    </DialogTitle>
+                  </DialogHeader>
+                  <TransactionForm 
+                    transaction={editingTransaction} 
+                    onSuccess={handleDialogClose}
+                  />
+                </DialogContent>
+              </Dialog>
+            </>
+          )}
         </div>
       </div>
 
@@ -310,15 +399,34 @@ export default function Transactions() {
       ) : (
         <Card>
           <CardContent className="p-0">
+            {isSelectMode && (
+              <div className="p-4 border-b border-slate-200 bg-slate-50">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    checked={selectedTransactions.size === filteredTransactions.length && filteredTransactions.length > 0}
+                    onCheckedChange={handleSelectAll}
+                  />
+                  <span className="text-sm font-medium">
+                    Selecionar todas ({filteredTransactions.length} transações)
+                  </span>
+                </div>
+              </div>
+            )}
             <div className="space-y-0">
               {filteredTransactions.map((transaction: TransactionWithDetails, index: number) => (
                 <div 
                   key={transaction.id} 
                   className={`flex items-center justify-between p-4 hover:bg-slate-50 ${
                     index !== filteredTransactions.length - 1 ? 'border-b border-slate-100' : ''
-                  }`}
+                  } ${selectedTransactions.has(transaction.id) ? 'bg-blue-50' : ''}`}
                 >
                   <div className="flex items-center space-x-4">
+                    {isSelectMode && (
+                      <Checkbox
+                        checked={selectedTransactions.has(transaction.id)}
+                        onCheckedChange={(checked: boolean) => handleSelectTransaction(transaction.id, checked)}
+                      />
+                    )}
                     <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
                       transaction.type === 'income' 
                         ? 'bg-green-100' 
@@ -356,22 +464,24 @@ export default function Transactions() {
                       </Badge>
                     </div>
                     
-                    <div className="flex items-center space-x-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleEdit(transaction)}
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDelete(transaction.id)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
+                    {!isSelectMode && (
+                      <div className="flex items-center space-x-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleEdit(transaction)}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDelete(transaction.id)}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

@@ -42,7 +42,16 @@ export default function FinancialSummaryCards({ dateFilter }: FinancialSummaryCa
   const { startDate, endDate } = getDateRange(dateFilter);
 
   const { data: dashboardData, isLoading } = useQuery<DashboardData>({
-    queryKey: ["/api/dashboard", { startDate: startDate.toISOString(), endDate: endDate.toISOString() }],
+    queryKey: ["/api/dashboard", startDate.toISOString(), endDate.toISOString()],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString()
+      });
+      const response = await fetch(`/api/dashboard?${params}`);
+      if (!response.ok) throw new Error('Failed to fetch dashboard data');
+      return response.json();
+    },
     retry: false,
   });
 
