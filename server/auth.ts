@@ -40,7 +40,8 @@ export function setupAuth(app: Express) {
   const PostgresSessionStore = connectPg(session);
   const sessionStore = new PostgresSessionStore({
     conString: process.env.DATABASE_URL,
-    createTableIfMissing: false,
+    createTableIfMissing: true,
+    tableName: "user_sessions",
     ttl: 7 * 24 * 60 * 60, // 7 days
   });
 
