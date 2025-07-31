@@ -47,8 +47,8 @@ export default function TransactionForm({ transaction, onSuccess }: TransactionF
     resolver: zodResolver(formSchema),
     defaultValues: {
       type: transaction?.type || "expense",
-      accountId: transaction?.accountId || "",
-      categoryId: transaction?.categoryId || "",
+      accountId: transaction?.accountId || undefined,
+      categoryId: transaction?.categoryId || undefined,
       amount: transaction?.amount || "",
       description: transaction?.description || "",
       date: transaction ? new Date(transaction.date) : new Date(),
@@ -58,7 +58,7 @@ export default function TransactionForm({ transaction, onSuccess }: TransactionF
   const selectedType = form.watch("type");
 
   // Filter categories by selected type
-  const filteredCategories = categories?.filter((category: Category) => category.type === selectedType) || [];
+  const filteredCategories = (categories as Category[] || []).filter((category: Category) => category.type === selectedType);
 
   const createMutation = useMutation({
     mutationFn: async (data: FormData) => {
@@ -184,7 +184,7 @@ export default function TransactionForm({ transaction, onSuccess }: TransactionF
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {accounts?.map((account: Account) => (
+                  {(accounts as Account[] || []).map((account: Account) => (
                     <SelectItem key={account.id} value={account.id}>
                       {account.name}
                     </SelectItem>

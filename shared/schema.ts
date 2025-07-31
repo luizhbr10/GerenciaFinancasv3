@@ -32,6 +32,7 @@ export const users = pgTable("users", {
   password: varchar("password").notNull(),
   firstName: varchar("first_name").notNull(),
   lastName: varchar("last_name").notNull(),
+  profileImageUrl: varchar("profile_image_url"),
   companyName: varchar("company_name"),
   phone: varchar("phone"),
   createdAt: timestamp("created_at").defaultNow(),

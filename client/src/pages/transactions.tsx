@@ -25,9 +25,9 @@ export default function Transactions() {
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<TransactionWithDetails | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedAccount, setSelectedAccount] = useState<string>("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
-  const [selectedType, setSelectedType] = useState<string>("");
+  const [selectedAccount, setSelectedAccount] = useState<string>("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedType, setSelectedType] = useState<string>("all");
 
   // Redirect to login if not authenticated
   useEffect(() => {
