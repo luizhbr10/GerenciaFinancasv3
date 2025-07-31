@@ -29,18 +29,19 @@ Preferred communication style: Simple, everyday language.
 ## Key Components
 
 ### Database Schema
-- **Users**: User profiles and company information
+- **Users**: User profiles with email, password, names, company info, and phone
 - **Accounts**: Bank accounts, credit cards, cash, and investment accounts
 - **Categories**: Transaction categorization (income/expense)
 - **Transactions**: Financial transactions with account and category links
 - **Invoices**: Client billing and payment tracking
-- **Sessions**: Authentication session storage
+- **User_Sessions**: Authentication session storage in memory
 
 ### Authentication System
-- Replit-based OAuth 2.0 authentication
-- Session-based user management
-- Protected routes with middleware validation
-- User profile management with company details
+- Internal authentication system with email/password
+- Session-based user management with MemoryStore
+- Protected routes with requireAuth middleware validation
+- User profile management with company details and phone
+- Password hashing with bcrypt and salt
 
 ### Financial Management Features
 - **Account Management**: Multiple account types (checking, savings, credit, cash, investment)
@@ -52,7 +53,7 @@ Preferred communication style: Simple, everyday language.
 
 ## Data Flow
 
-1. **Authentication Flow**: Users authenticate via Replit OAuth, sessions stored in PostgreSQL
+1. **Authentication Flow**: Users register/login with email/password, sessions stored in memory
 2. **Data Operations**: Frontend makes API calls to Express backend
 3. **Database Queries**: Drizzle ORM handles PostgreSQL interactions
 4. **State Management**: TanStack Query manages API data caching and synchronization
@@ -90,8 +91,17 @@ Preferred communication style: Simple, everyday language.
 
 ### Environment Configuration
 - `DATABASE_URL`: PostgreSQL connection string
-- `SESSION_SECRET`: Session encryption key
-- `ISSUER_URL`: OAuth provider URL (defaults to Replit)
-- `REPL_ID`: Replit environment identifier
+- `SESSION_SECRET`: Session encryption key for internal auth system
+
+## Recent Changes
+
+### January 31, 2025 - Internal Authentication System Implementation
+- **Major Architecture Change**: Replaced Replit OAuth with internal email/password authentication
+- **Database Updates**: Added password and phone columns to users table
+- **Session Management**: Switched to MemoryStore for session storage to avoid PostgreSQL conflicts
+- **User Interface**: Created professional auth page with login and registration forms
+- **Security**: Implemented bcrypt password hashing with salt for secure authentication
+- **API Routes**: Updated all protected routes to use requireAuth middleware
+- **User Confirmation**: System tested and approved by user
 
 The application follows a monorepo structure with shared TypeScript schemas between frontend and backend, ensuring type safety across the entire stack. The architecture supports scalability through its modular component design and efficient data fetching patterns.
