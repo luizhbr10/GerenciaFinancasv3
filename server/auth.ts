@@ -15,7 +15,8 @@ declare global {
       email: string;
       firstName: string;
       lastName: string;
-      companyName?: string;
+      companyName: string | null;
+      phone: string | null;
     }
   }
 }
@@ -103,13 +104,14 @@ export function setupAuth(app: Express) {
 
       // Hash password and create user
       const hashedPassword = await hashPassword(validatedData.password);
+      
       const userData = {
         email: validatedData.email,
         password: hashedPassword,
         firstName: validatedData.firstName,
         lastName: validatedData.lastName,
-        companyName: validatedData.companyName,
-        phone: validatedData.phone,
+        companyName: validatedData.companyName || null,
+        phone: validatedData.phone || null,
       };
 
       const user = await storage.createUser(userData);
@@ -128,10 +130,12 @@ export function setupAuth(app: Express) {
         });
       });
     } catch (error: any) {
+      console.error("Register error:", error);
+      console.error("Error stack:", error.stack);
       if (error.name === "ZodError") {
         return res.status(400).json({ error: "Dados inválidos", details: error.errors });
       }
-      res.status(500).json({ error: "Erro interno do servidor" });
+      res.status(500).json({ error: "Erro interno do servidor", details: error.message });
     }
   });
 
